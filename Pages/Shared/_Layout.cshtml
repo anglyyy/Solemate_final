@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>@ViewData["Title"] · Solemate Kicks</title><link rel="stylesheet" href="~/site.css" asp-append-version="true"/></head>
+<body class="@(User.Identity?.IsAuthenticated == true ? "workspace" : "public")">
+@if (User.Identity?.IsAuthenticated == true) {
+var heading = ViewData["Title"] as string ?? "";
+var path = Context.Request.Path.Value ?? "";
+if (path.StartsWith("/Purchasing")) heading = "Purchasing";
+if (path.StartsWith("/Deliveries")) heading = "Delivery";
+if (path.StartsWith("/Requests")) heading = "Requisition";
+<header class="top"><a class="logo" href="/">Sole<br/>mate</a>
+<div class="heading"><b>@heading</b><span>Solemate stock management</span></div>
+<div class="account"><strong>@User.Identity.Name</strong><span>@User.FindFirstValue(ClaimTypes.Role) | @User.FindFirstValue("branch")</span></div>
+<form asp-page="/Logout" method="post"><button>Log out</button></form></header>
+<div id="sidebar"><nav aria-label="Main navigation"><a href="/">Requisitions</a>
+@if (Context.Response.StatusCode < 400 && Context.Request.Path != "/Status") { var unread = await Context.RequestServices.GetRequiredService<Notifications>().Count(); <a href="/Notifications">Notifications <b data-unread>@(unread>0 ? unread.ToString() : "")</b></a> }
+<a href="/Sales">Sales</a>
+@if (!User.IsInRole(Roles.Cashier)){<a href="/Inventory">Inventory</a>}
+@if(!User.IsInRole(Roles.Cashier)){<a href="/Purchasing">Purchasing</a>}
+@if(!User.IsInRole(Roles.Cashier)){<a href="/Deliveries">Deliveries</a>}
+</nav></div>
+}
+<main id="content">
+@if (TempData["Error"] is string error) { <div class="banner error" role="alert">@error</div> }
+@if (TempData["Success"] is string success) { <div class="banner" role="status">@success</div> }
+@RenderBody()</main><script src="~/site.js" asp-append-version="true" defer></script><script src="~/workflows.js" asp-append-version="true" defer></script></body></html>

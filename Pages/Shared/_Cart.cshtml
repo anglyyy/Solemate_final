@@ -1,0 +1,7 @@
+@model ReqEditor
+<div class="stack" data-cart>
+<div class="filters"><label>Brand<select data-brand-filter><option value="">All brands</option>@foreach(var brand in Model.Products.Select(p=>p.Brand).Distinct().Order()){<option>@brand</option>}</select></label><label>Find a product<input type="search" data-product-search placeholder="Brand, SKU, product or size"/></label></div>
+<template data-line-template><div class="actions" data-line><label>Product<select data-field="ProductId" required><option value="">Select a product</option>@foreach(var p in Model.Products){<option value="@p.ProductId" data-brand="@p.Brand" data-price="@p.Price">@p.Label (@p.Stock pairs) · ₱@p.Price.ToString("N2")</option>}</select></label>
+<label>Pairs<input data-field="Quantity" type="number" min="1" max="99999" value="1" required class="compact"/></label><button type="button" data-remove>Remove</button></div></template>
+<div class="stack" data-lines data-initial="@System.Text.Json.JsonSerializer.Serialize(Model.Items)"></div>
+<div class="actions"><button type="button" data-add>Add line</button><button type="button" data-clear>Clear list</button></div></div>

@@ -1,0 +1,51 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"]="Requisition";
+    var r = Model.Current?.Header;
+    var head = User.IsInRole(Roles.Head);
+    var open = r != null && (r.Status == "Pending" || r.Status == "Rejected");
+    var mine = r != null && User.FindFirstValue(ClaimTypes.NameIdentifier) == r.RequestedById.ToString();
+}
+<div class="toolbar">
+<div class="actions">
+@if(!head){
+    <a class="button primary" href="/Requests/Edit">+ New requisition</a>
+    if(open && (mine || User.IsInRole(Roles.Manager))){<a class="button" href="/Requests/Edit/@r!.RequisitionId">Revise</a>}else{<button disabled>Revise</button>}
+    if(open && mine){<form method="post" action="/Requests/Detail/@r!.RequisitionId?handler=Cancel" data-confirm="Cancel this requisition?">@Html.AntiForgeryToken()<button>Cancel request</button></form>}else{<button disabled>Cancel request</button>}
+}
+else if(r != null){
+    <a class="button" href="/Requests/Detail/@r.RequisitionId">Details</a>
+    if(r.Status=="Pending"){
+    <form method="post" action="/Requests/Detail/@r.RequisitionId?handler=Review" class="actions">@Html.AntiForgeryToken()
+    @for(var i=0;i<Model.Current!.Lines.Count;i++){
+        <input type="hidden" name="decisions[@i].ItemId" value="@Model.Current.Lines[i].RequisitionItemId"/>
+        <input type="hidden" name="decisions[@i].Status" class="st"/>
+        <input type="hidden" name="decisions[@i].Reason" class="why"/>}
+    <button class="primary" onclick="if(!confirm('Approve all items?'))return false; this.form.querySelectorAll('.st').forEach(e=>e.value='Approved')">Approve</button>
+    <button onclick="var t=prompt('Reason for rejecting'); if(!t||!t.trim())return false; this.form.querySelectorAll('.st').forEach(e=>e.value='Rejected'); this.form.querySelectorAll('.why').forEach(e=>e.value=t)">Reject</button>
+    </form>}
+}
+</div>
+<form method="get" class="actions"><label class="inline">Show:<select name="status" onchange="this.form.submit()">@foreach(var s in new[]{"All","Pending","Approved","Rejected","Cancelled","Closed"}){<option selected="@(Model.Status==s)">@s</option>}</select></label></form>
+</div>
+
+<div class="metrics">
+<div class="m-all"><strong>@Model.All.Count</strong><small>All requisitions</small></div>
+<div class="m-pending"><strong>@Model.Total("Pending")</strong><small>Pending</small></div>
+<div class="m-approved"><strong>@Model.Total("Approved")</strong><small>Approved</small></div>
+<div class="m-rejected"><strong>@Model.Total("Rejected")</strong><small>Rejected</small></div>
+<div class="m-closed"><strong>@Model.Total("Closed")</strong><small>Closed</small></div>
+</div>
+@if(head && Model.Total("Pending")>0){<p class="alert">@Model.Total("Pending") requisition(s) waiting for your approval.</p>}
+
+<section class="card"><h2>Requisitions</h2><div class="scroll"><table><thead><tr><th>Ref No.</th><th>Date</th><th>Requested by</th><th>Branch</th><th>Lines</th><th>Pairs</th><th>Status</th><th>Reviewed by</th></tr></thead><tbody>
+@foreach(var x in Model.Rows){<tr class="@(x.RequisitionId==r?.RequisitionId ? "selected" : "")"><td><a href="/?status=@Model.Status&selected=@x.RequisitionId">@x.RefNo</a></td><td>@x.DateCreated.ToString("MMM dd, yyyy h:mm tt")</td><td>@x.RequestedBy</td><td>@x.Branch</td><td>@x.Lines</td><td>@x.TotalQty</td><td><b>@x.Status</b></td><td>@x.ReviewedBy</td></tr>}
+</tbody></table></div>@if(Model.Rows.Count==0){<p class="empty">No requisitions match this filter.</p>}</section>
+
+@if(Model.Current != null){
+<section class="card"><div class="bar"><h2>Items in selected requisition</h2><label class="inline">Search:<input type="search" data-filter-table="items" placeholder="Brand, SKU or model"/></label></div>
+<div class="scroll"><table id="items"><thead><tr><th>SKU</th><th>Brand</th><th>Model</th><th>Size (US)</th><th>Qty requested</th><th>In stock</th><th>Stock check</th></tr></thead><tbody>
+@foreach(var l in Model.Current.Lines){<tr><td>@l.Sku</td><td>@l.Brand</td><td>@l.Product</td><td>@l.Size</td><td>@l.Quantity</td><td>@l.Available</td><td>@if(l.Quantity>l.Available){<b class="short-text">Short by @(l.Quantity-l.Available)</b>}else{<b class="ok-text">OK</b>}</td></tr>}
+</tbody></table></div>
+@if(!string.IsNullOrEmpty(r!.Remarks)){<p class="muted">Remarks: @r.Remarks</p>}</section>}

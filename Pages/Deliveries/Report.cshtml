@@ -1,0 +1,4 @@
+@page "{reference}"
+@model Solemate.Web.Pages.Deliveries.ReportModel
+@{var h=Model.Data.Header; ViewData["Title"]=h.ReportRef;}
+<article class="card"><header class="print-head"><p>Solemate Kicks</p><h1>Receiving report</h1><strong>@h.ReportRef</strong> · @h.DateReceived.ToString("g")</header><p>@h.SupplierName · @h.DeliveryRef · @h.PoRef<br/>Received by @h.ReceivedBy · @h.RequisitionRef</p><div class="scroll"><table><thead><tr><th>Product</th><th>Accepted</th><th>Rejected</th><th>Accepted value</th><th>Inspection note</th></tr></thead><tbody>@foreach(var l in Model.Data.Lines){<tr><td>@l.Sku · @l.Product</td><td>@l.AcceptedQty</td><td>@l.RejectedQty</td><td>@(l.UnitCost>0?"₱"+l.LineValue.ToString("N2"):"—")</td><td>@l.Note</td></tr>}</tbody></table></div><p>@h.TotalAccepted accepted · @h.TotalRejected rejected</p><p>@h.Remarks</p></article><button class="noprint" data-print>Print / save PDF</button>

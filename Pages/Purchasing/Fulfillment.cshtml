@@ -1,0 +1,5 @@
+@page
+@model Solemate.Web.Pages.Purchasing.FulfillmentModel
+@{ViewData["Title"]="Reserve and release";}
+<h1>Reserve and release</h1><partial name="_PurchasingNav"/><section class="card"><h2>Approved branch requests</h2><div class="scroll"><table><thead><tr><th>Request</th><th>Requested</th><th>Reserved</th><th>Released</th><th>Ready to release</th><th>Waiting</th><th>Actions</th></tr></thead><tbody>
+@foreach(var r in Model.Rows){<tr><td>@r.RefNo<small>@r.Branch · @r.RequestedBy</small></td><td>@r.Requested</td><td>@r.Reserved</td><td>@r.Issued</td><td>@r.ReadyToRelease</td><td>@r.WaitingForStock</td><td><form method="post" class="actions"><input type="hidden" name="id" value="@r.RequisitionId"/><button asp-page-handler="Reserve">Reserve</button><button asp-page-handler="Release" disabled="@(r.ReadyToRelease==0)" data-confirm="Release the fully covered lines to the branch?">Release</button></form></td></tr>}</tbody></table></div></section>

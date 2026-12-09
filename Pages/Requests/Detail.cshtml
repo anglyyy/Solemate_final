@@ -1,0 +1,15 @@
+@page "{id:int}"
+@model Solemate.Web.Pages.Requests.DetailModel
+@{var r=Model.Data.Header;var review=User.IsInRole(Roles.Head)&&r.Status=="Pending";ViewData["Title"]=r.RefNo;}
+<a href="/">← Requisitions</a><div class="bar"><h1>@r.RefNo</h1><span class="tag @r.Status.ToLowerInvariant()">@r.Status</span></div>
+<p>@r.RequestedBy · @r.Branch · @r.DateCreated.ToString("g")</p>
+@if(!string.IsNullOrEmpty(r.Remarks)){<p>@r.Remarks</p>}
+<section class="card"><h2>Requested pairs</h2><form method="post" asp-page-handler="Review" data-confirm="Save these decisions?">
+@if(review){<div class="actions"><button type="button" data-decide="Approved">Approve all</button><button type="button" data-decide="Rejected">Reject all</button></div>}
+<div class="scroll"><table><thead><tr><th>Product</th><th>Requested</th><th>On hand</th><th>Decision</th><th>Reason</th></tr></thead><tbody>
+@for(int i=0;i<Model.Data.Lines.Count;i++){var l=Model.Data.Lines[i];<tr><td>@l.Brand @l.Product<small>@l.Sku · US @l.Size</small></td><td>@l.Quantity</td><td>@l.Available</td>
+@if(review){<td><input type="hidden" name="decisions[@i].ItemId" value="@l.RequisitionItemId"/><select aria-label="Decision for @l.Sku" name="decisions[@i].Status" data-decision><option>Approved</option><option>Rejected</option></select></td><td><input aria-label="Rejection reason for @l.Sku" name="decisions[@i].Reason" maxlength="200" data-reason/></td>}
+else {<td>@l.ItemStatus</td><td>@l.ItemRejectReason</td>}</tr>}
+</tbody></table></div>@if(review){<button class="primary">Save decisions</button>}</form></section>
+@if(r.Status is "Rejected" or "Pending" && !User.IsInRole(Roles.Head)){<div class="actions"><a class="button" href="/Requests/Edit/@r.RequisitionId">Revise</a>
+@if(User.FindFirstValue(ClaimTypes.NameIdentifier)==r.RequestedById.ToString()){<form method="post" asp-page-handler="Cancel" data-confirm="Cancel this requisition?"><button>Cancel request</button></form>}</div>}

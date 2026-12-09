@@ -1,0 +1,10 @@
+@page
+@model Solemate.Web.Pages.Purchasing.DraftModel
+@{ViewData["Title"]="Create purchase order";}
+<h1>Create purchase order</h1><partial name="_PurchasingNav"/>
+<section class="card"><h2>Compare supplier quotations</h2>@if(Model.Data.Suppliers.Count==0){<p>No supplier has a price for every selected item. Update the price list or choose different requisitions.</p>}
+@foreach(var s in Model.Data.Suppliers){<form method="get" class="bar">@foreach(var id in Model.Ids){<input type="hidden" name="ids" value="@id"/>}<div><strong>@s.SupplierName</strong><p>@s.PaymentTerms · @s.LeadTimeDays days · ₱@s.Total.ToString("N2")</p></div><button name="supplierId" value="@s.SupplierId">Select supplier</button></form>}</section>
+@if(Model.SupplierId>0){<section class="card"><h2>Order quantities</h2><p>@Model.Data.Suppliers.First(s=>s.SupplierId==Model.SupplierId).SupplierName</p><form method="post" data-confirm="Create the purchase order using these quantities?">
+@foreach(var id in Model.Ids){<input type="hidden" name="ids" value="@id"/>}<input type="hidden" name="supplierId" value="@Model.SupplierId"/>
+<div class="scroll"><table><thead><tr><th>PR</th><th>Item</th><th>Shortage</th><th>Order pairs</th><th>Unit cost</th></tr></thead><tbody>
+@for(int n=0;n<Model.Data.Items.Count;n++){var l=Model.Data.Items[n];<tr><td>@l.PrNo</td><td>@l.Sku · @l.Product</td><td>@l.ShortQty</td><td><input type="hidden" name="lines[@n].RequisitionItemId" value="@l.RequisitionItemId"/><input class="compact" aria-label="Order quantity for @l.Sku" type="number" name="lines[@n].Quantity" min="1" max="9999" required value="@l.ShortQty" data-unit="@Model.Data.Prices[l.ProductId]"/></td><td>₱@Model.Data.Prices[l.ProductId].ToString("N2")</td></tr>}</tbody></table></div><p>Total <strong data-total></strong></p><button class="primary">Create purchase order</button></form></section>}

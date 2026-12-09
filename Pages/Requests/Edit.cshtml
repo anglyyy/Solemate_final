@@ -1,0 +1,7 @@
+@page "{id:int?}"
+@model Solemate.Web.Pages.Requests.EditModel
+@{ ViewData["Title"]=RouteData.Values["id"] == null ? "New requisition" : "Revise requisition"; }
+<a href="/">← Requisitions</a><h1>@ViewData["Title"]</h1><section class="card">
+<form method="post" class="stack"><partial name="_Cart" model="Model.Data"/>
+<label>Remarks<textarea name="remarks" maxlength="200">@Model.Data.Remarks</textarea></label>
+<div class="actions"><button class="primary">Submit requisition</button><a href="/" data-discard>Discard changes</a></div></form></section>

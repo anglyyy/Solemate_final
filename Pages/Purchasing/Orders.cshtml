@@ -1,0 +1,5 @@
+@page
+@model Solemate.Web.Pages.Purchasing.OrdersModel
+@{ViewData["Title"]="Purchase orders";}
+<h1>Purchase orders</h1><partial name="_PurchasingNav"/><section class="card"><label>Search orders<input type="search" data-filter-table="orders"/></label><div class="scroll"><table id="orders"><thead><tr><th>Order</th><th>Supplier</th><th>Amount</th><th>Status</th><th>Dispatch</th><th>Actions</th></tr></thead><tbody>
+@foreach(var p in Model.Rows){<tr><td><a href="/Purchasing/Document/@p.PurchaseOrderId">@p.PoNo</a><small>@p.PrNo</small></td><td>@p.Supplier</td><td>₱@p.Total.ToString("N2")</td><td>@p.Status</td><td>@(p.DateSent?.ToString("d")??"Unsent")</td><td>@if(User.IsInRole(Roles.Head)&&p.Status=="Ordered"&&p.DateSent==null){<form method="post" class="actions"><input type="hidden" name="id" value="@p.PurchaseOrderId"/><a href="/Purchasing/Document/@p.PurchaseOrderId">Prepare dispatch</a><button asp-page-handler="Cancel" data-confirm="Cancel this unsent purchase order?">Cancel PO</button></form>}</td></tr>}</tbody></table></div></section>

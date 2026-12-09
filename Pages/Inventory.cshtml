@@ -1,0 +1,25 @@
+@page
+@model InventoryModel
+@{ ViewData["Title"]="Inventory";var d=Model.Data;var sel=d.Selected;var manage=User.IsInRole(Roles.Manager); }
+<div class="bar"><h1>Inventory</h1>@if(manage){<div class="actions"><button data-open="brands">Manage brands</button><button class="primary" data-open="product">@(sel==null?"Add product":"Edit product")</button></div>}</div>
+@if(manage){<p><a href="/Purchasing/Fulfillment">Reserve stock / release to branch</a></p>}
+<div class="metrics"><div><small>Catalog</small><strong>@d.Products.Count SKUs</strong></div><div><small>Available</small><strong>@d.Products.Sum(p=>p.Available) pairs</strong></div><div><small>Reserved</small><strong>@d.Products.Sum(p=>p.Reserved) pairs</strong></div></div>
+@if(sel!=null){<section class="card"><div class="bar"><h2>@sel.Label</h2><a href="/Inventory">All products</a></div>
+@if(manage){<button data-open="adjust">Stock in / adjust</button>}
+<h3>Active reservations</h3>@if(d.Reservations.Count==0){<p>No active reservations.</p>}
+@foreach(var r in d.Reservations){<p>@r.RefNo · @r.Branch · @r.RequestedBy · @r.Reserved of @r.Requested pairs</p>}</section>}
+<p class="warn">Low stock alert: @d.Products.Count(p=>p.Status=="Low") item(s) at or below the reorder level, @d.Products.Count(p=>p.Status=="Out") item(s) out of stock.</p>
+<section class="card"><div class="bar"><h2>Products</h2><label>Search stock<input type="search" data-filter-table="stock" placeholder="SKU, brand or status"/></label></div>
+<div class="scroll"><table id="stock"><thead><tr><th>Brand</th><th>SKU</th><th>Product</th><th>Size</th><th>Price</th><th>Stock</th><th>Reserved</th><th>On order</th><th>Reorder at</th><th>Status</th></tr></thead><tbody>
+@foreach(var p in d.Products){<tr><td>@p.Brand</td><td>@p.Sku</td><td><a href="/Inventory?id=@p.ProductId">@p.Product</a></td><td>@p.Size</td><td>@p.Price.ToString("N2")</td><td>@p.Stock</td><td>@p.Reserved</td><td>@p.OnOrder</td><td>@p.ReorderLevel</td><td><span class="tag @p.Status.ToLowerInvariant()">@p.Status</span></td></tr>}
+</tbody></table></div></section><section class="card"><h2>Stock movements</h2><div class="scroll"><table><thead><tr><th>Date</th><th>SKU</th><th>Change</th><th>After</th><th>Reason</th><th>By</th></tr></thead><tbody>
+@foreach(var m in d.Movements){<tr><td>@m.DateCreated.ToString("g")</td><td>@m.Sku</td><td>@m.QtyChange</td><td>@m.StockAfter</td><td>@m.Reason</td><td>@m.ByUser</td></tr>}</tbody></table></div></section>
+@if(manage){
+<dialog id="brands"><h2>Brands</h2><form method="post" asp-page-handler="Brand" class="actions"><label>New brand<input name="name" maxlength="50" required/></label><button>Add</button></form>
+@foreach(var b in d.Brands){<form class="actions" method="post" asp-page-handler="Brand"><input type="hidden" name="id" value="@b.BrandId"/><input name="name" aria-label="Brand name" value="@b.BrandName" maxlength="50" required/><button>Rename</button><button asp-page-handler="DeleteBrand" data-confirm="Remove this unused brand?">Remove</button></form>}<button data-close>Close</button></dialog>
+<dialog id="product"><h2>@(sel==null?"Add product":"Edit product")</h2><form method="post" asp-page-handler="Product" class="stack"><input name="ProductId" type="hidden" value="@(sel?.ProductId ?? 0)"/><label>Brand<select name="BrandId">@foreach(var b in d.Brands){<option value="@b.BrandId" selected="@(sel?.BrandId==b.BrandId)">@b.BrandName</option>}</select></label>
+<label>SKU<input name="Sku" maxlength="30" required value="@sel?.Sku"/></label><label>Product name<input name="ProductName" maxlength="100" required value="@sel?.Product"/></label>
+<div class="cols"><label>US size<input type="number" name="Size" min="1" required value="@sel?.Size"/></label><label>Price (PHP)<input name="Price" type="number" min="0" step=".01" required value="@sel?.Price"/></label><label>Reorder level<input name="ReorderLevel" type="number" min="0" value="@(sel?.ReorderLevel ?? 3)"/></label>
+@if(sel==null){<label>Opening stock<input name="OpeningStock" type="number" min="0" value="0"/></label>}</div><div class="actions"><button class="primary">Save product</button><button type="button" data-close>Cancel</button></div></form></dialog>
+@if(sel!=null){<dialog id="adjust"><h2>Adjust @sel.Sku</h2><form class="stack" method="post" asp-page-handler="Adjust"><input type="hidden" name="id" value="@sel.ProductId"/><label>Quantity change (+ / −)<input name="quantity" type="number" required/></label><label>Reason<input name="reason" maxlength="100" required/></label><div class="actions"><button class="primary">Confirm adjustment</button><button type="button" data-close>Cancel</button></div></form></dialog>}
+}

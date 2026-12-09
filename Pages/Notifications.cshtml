@@ -1,0 +1,6 @@
+@page
+@model NotificationsModel
+@{ViewData["Title"]="Notifications";}
+<h1>Notifications</h1><section class="card"><form method="post" asp-page-handler="Read" data-read-feed><button>Mark all as read</button></form>
+@if(Model.Rows.Count==0){<p class="empty">You have no notifications.</p>}
+@foreach(var n in Model.Rows){<article><p>@if(!n.IsRead){<b class="tag pending">New</b>} @n.Message<br/><small>@n.CreatedOn.ToString("g")</small></p></article>}</section>
